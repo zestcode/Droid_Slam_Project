@@ -1,0 +1,19 @@
+# --- Large data and execution outputs (kept locally, not in git) ---
+/data/
+/downloads/
+/results/
+/logs/
+
+# --- Third-party code ---
+# external/DROID-SLAM is a git submodule (upstream princeton-vl/DROID-SLAM at commit 2dfd39f);
+# the local Windows build patches are versioned in external/patches/ (see external/PATCHES.md).
+/external/eigen_dl/
+
+# --- Python / OS ---
+__pycache__/
+*.pyc
+*.pth
+*.npz
+*.ply
+Thumbs.db
+.DS_Store

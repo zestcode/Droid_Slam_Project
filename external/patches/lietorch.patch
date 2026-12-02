@@ -1,0 +1,160 @@
+diff --git a/lietorch/extras/altcorr_kernel.cu b/lietorch/extras/altcorr_kernel.cu
+index 3fc38ca..b0d1512 100644
+--- a/lietorch/extras/altcorr_kernel.cu
++++ b/lietorch/extras/altcorr_kernel.cu
+@@ -1,4 +1,9 @@
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ #include <vector>
+diff --git a/lietorch/extras/corr_index_kernel.cu b/lietorch/extras/corr_index_kernel.cu
+index 37e3222..7147b79 100644
+--- a/lietorch/extras/corr_index_kernel.cu
++++ b/lietorch/extras/corr_index_kernel.cu
+@@ -1,4 +1,9 @@
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ #include <vector>
+diff --git a/lietorch/extras/se3_builder.cu b/lietorch/extras/se3_builder.cu
+index 38401fe..3f10399 100644
+--- a/lietorch/extras/se3_builder.cu
++++ b/lietorch/extras/se3_builder.cu
+@@ -1,4 +1,9 @@
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ #include <vector>
+diff --git a/lietorch/extras/se3_inplace_builder.cu b/lietorch/extras/se3_inplace_builder.cu
+index e96547d..1ab60a0 100644
+--- a/lietorch/extras/se3_inplace_builder.cu
++++ b/lietorch/extras/se3_inplace_builder.cu
+@@ -1,4 +1,9 @@
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ #include <vector>
+diff --git a/lietorch/extras/se3_solver.cu b/lietorch/extras/se3_solver.cu
+index b724b1d..02d5241 100644
+--- a/lietorch/extras/se3_solver.cu
++++ b/lietorch/extras/se3_solver.cu
+@@ -1,4 +1,9 @@
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ #include <vector>
+ 
+ 
+diff --git a/lietorch/include/dispatch.h b/lietorch/include/dispatch.h
+index 9c010a8..7e20e0a 100644
+--- a/lietorch/include/dispatch.h
++++ b/lietorch/include/dispatch.h
+@@ -1,7 +1,12 @@
+ #ifndef DISPATCH_H
+ #define DISPATCH_H
+ 
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ 
+ #include "so3.h"
+ #include "rxso3.h"
+diff --git a/lietorch/include/lietorch_cpu.h b/lietorch/include/lietorch_cpu.h
+index ba79167..394c41f 100644
+--- a/lietorch/include/lietorch_cpu.h
++++ b/lietorch/include/lietorch_cpu.h
+@@ -3,7 +3,12 @@
+ #define LIETORCH_CPU_H_
+ 
+ #include <vector>
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ 
+ 
+ // unary operations
+diff --git a/lietorch/include/lietorch_gpu.h b/lietorch/include/lietorch_gpu.h
+index 6a3841e..8cdfd04 100644
+--- a/lietorch/include/lietorch_gpu.h
++++ b/lietorch/include/lietorch_gpu.h
+@@ -3,7 +3,12 @@
+ #define LIETORCH_GPU_H_
+ 
+ #include <vector>
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ 
+diff --git a/setup.py b/setup.py
+index 09c8650..824d541 100644
+--- a/setup.py
++++ b/setup.py
+@@ -16,7 +16,7 @@ setup(
+         CUDAExtension('lietorch_backends', 
+             include_dirs=[
+                 osp.join(ROOT, 'lietorch/include'), 
+-                osp.join(ROOT, 'eigen')],
++                osp.join(ROOT, '..', '..', '..', 'eigen_dl', 'eigen-3.4.1')],  # was ROOT/eigen (2021 snapshot fails under nvcc 13)
+             sources=[
+                 'lietorch/src/lietorch.cpp', 
+                 'lietorch/src/lietorch_gpu.cu',
+@@ -24,11 +24,7 @@ setup(
+             extra_compile_args={
+                 'cxx': ['-O2'], 
+                 'nvcc': ['-O2',
+-                    '-gencode=arch=compute_60,code=sm_60', 
+-                    '-gencode=arch=compute_61,code=sm_61', 
+-                    '-gencode=arch=compute_70,code=sm_70', 
+-                    '-gencode=arch=compute_75,code=sm_75',
+-                    '-gencode=arch=compute_75,code=compute_75',
++                    '-gencode=arch=compute_120,code=sm_120',
+                     
+                 ]
+             }),
+@@ -45,11 +41,7 @@ setup(
+             extra_compile_args={
+                 'cxx': ['-O2'], 
+                 'nvcc': ['-O2',
+-                    '-gencode=arch=compute_60,code=sm_60', 
+-                    '-gencode=arch=compute_61,code=sm_61', 
+-                    '-gencode=arch=compute_70,code=sm_70', 
+-                    '-gencode=arch=compute_75,code=sm_75',
+-                    '-gencode=arch=compute_75,code=compute_75',
++                    '-gencode=arch=compute_120,code=sm_120',
+                     
+                 ]
+             }),

@@ -1,0 +1,77 @@
+diff --git a/evaluation_scripts/test_euroc.py b/evaluation_scripts/test_euroc.py
+index 8ae1534..4b2f6e3 100644
+--- a/evaluation_scripts/test_euroc.py
++++ b/evaluation_scripts/test_euroc.py
+@@ -61,7 +61,7 @@ def image_stream(datapath, image_size=[320, 512], stereo=False, stride=1):
+     for t, (imgL, imgR) in enumerate(zip(images_left, images_right)):
+         if stereo and not os.path.isfile(imgR):
+             continue
+-        tstamp = float(imgL.split('/')[-1][:-4])        
++        tstamp = float(os.path.basename(imgL)[:-4])  # was split('/'): breaks on Windows paths        
+         images = [cv2.remap(cv2.imread(imgL), map_l[0], map_l[1], interpolation=cv2.INTER_LINEAR)]
+         if stereo:
+             images += [cv2.remap(cv2.imread(imgR), map_r[0], map_r[1], interpolation=cv2.INTER_LINEAR)]
+@@ -137,7 +137,7 @@ if __name__ == '__main__':
+     from evo.core.metrics import PoseRelation
+ 
+     images_list = sorted(glob.glob(os.path.join(args.datapath, 'mav0/cam0/data/*.png')))
+-    tstamps = [float(x.split('/')[-1][:-4]) for x in images_list]
++    tstamps = [float(os.path.basename(x)[:-4]) for x in images_list]
+ 
+     traj_est = PoseTrajectory3D(
+         positions_xyz=1.10 * traj_est[:,:3],
+diff --git a/setup.py b/setup.py
+index 3c6b098..ab3f02d 100644
+--- a/setup.py
++++ b/setup.py
+@@ -8,7 +8,7 @@ setup(
+     name='droid_backends',
+     ext_modules=[
+         CUDAExtension('droid_backends',
+-            include_dirs=[osp.join(ROOT, 'thirdparty/lietorch/eigen')],
++            include_dirs=[osp.join(ROOT, '..', 'eigen_dl', 'eigen-3.4.1')],  # was thirdparty/lietorch/eigen (2021 snapshot fails under nvcc 13)
+             sources=[
+                 'src/droid.cpp', 
+                 'src/droid_kernels.cu',
+diff --git a/src/altcorr_kernel.cu b/src/altcorr_kernel.cu
+index 736b05e..797895f 100644
+--- a/src/altcorr_kernel.cu
++++ b/src/altcorr_kernel.cu
+@@ -1,4 +1,9 @@
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ #include <THC/THCAtomics.cuh>
+ #include <vector>
+ #include <iostream>
+diff --git a/src/correlation_kernels.cu b/src/correlation_kernels.cu
+index 88c791e..644fb57 100644
+--- a/src/correlation_kernels.cu
++++ b/src/correlation_kernels.cu
+@@ -1,4 +1,9 @@
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ #include <vector>
+diff --git a/src/droid_kernels.cu b/src/droid_kernels.cu
+index 30678f2..0200aba 100644
+--- a/src/droid_kernels.cu
++++ b/src/droid_kernels.cu
+@@ -1,4 +1,9 @@
++#ifdef __CUDACC__  // nvcc+MSVC: torch/extension.h pulls compiled_autograd.h -> C2872 std ambiguous
++#include <torch/types.h>
++#include <ATen/ATen.h>
++#else
+ #include <torch/extension.h>
++#endif
+ #include <cuda.h>
+ #include <cuda_runtime.h>
+ #include <cuda_runtime.h>

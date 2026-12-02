@@ -1,0 +1,3 @@
+[submodule "external/DROID-SLAM"]
+	path = external/DROID-SLAM
+	url = https://github.com/princeton-vl/DROID-SLAM.git
